@@ -36,7 +36,7 @@ case "$major:$minor:$patch" in
 esac
 
 next_version="$major.$minor.$((patch + 1))"
-updated_at=$(date -u +%Y-%m-%d)
+updated_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 printf '%s\n' "$next_version" > VERSION
 printf '%s\n' "$updated_at" > LAST_UPDATED
@@ -62,8 +62,8 @@ awk -v version="$next_version" -v updated_at="$updated_at" '
         print "**Version:** " version
         next
     }
-    /^\*\*Last updated:\*\*/ {
-        print "**Last updated:** " updated_at
+    /^\*\*Last updated \(UTC\):\*\*/ {
+        print "**Last updated (UTC):** " updated_at
         next
     }
     { print }
