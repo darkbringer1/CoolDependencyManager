@@ -159,6 +159,29 @@ class ProfileViewModel {
 }
 ```
 
+#### Using `@Observable`
+
+The Observation macro turns tracked stored properties into computed properties. Exclude dependency
+wrappers from observation so `@Dependency` remains a property wrapper:
+
+```swift
+import Observation
+
+@MainActor
+@Observable
+final class ProfileViewModel {
+    @ObservationIgnored
+    @Dependency(\.authManager)
+    var authManager
+}
+```
+
+`@ObservationIgnored` is appropriate because changing the wrapper itself is not observable state;
+if the resolved service is observable, SwiftUI tracks that service when its properties are read.
+
+For initializer injection, use `DependencyContainer.shared.resolve(\.authManager)`. Use
+`tryResolve(_:)` when the caller should handle resolution errors instead of failing fast.
+
 #### Using `get()` Directly
 
 ```swift

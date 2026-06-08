@@ -1,5 +1,25 @@
 import Testing
 @testable import CoolDependencyManager
+#if canImport(Observation)
+import Observation
+#endif
+
+extension DependencyContainer {
+    var observableCounterService: DependencyKey<TestCounterService> {
+        DependencyKey<TestCounterService>(name: "observableCounterService")
+    }
+}
+
+#if canImport(Observation)
+@available(macOS 14.0, iOS 17.0, *)
+@MainActor
+@Observable
+final class ObservableDependencyViewModel {
+    @ObservationIgnored
+    @Dependency(\.observableCounterService)
+    var counterService
+}
+#endif
 
 @MainActor
 @Suite
@@ -99,6 +119,46 @@ struct DependencyContainerTests {
         #expect(throws: DependencyContainerError.self) {
             _ = try container.get(key)
         }
+    }
+
+    @Test func tryResolveByKeyPath() throws {
+        let container = DependencyContainer.shared
+        container.reset()
+
+        let key = DependencyKey<String>(name: "resolved-string")
+        let factory = SimpleDependencyFactory(key: key) { _ in "resolved" }
+        try container.registerFactory(factory)
+        try container.buildAll()
+
+        let resolved: String = try container.tryResolve(\.resolvedString)
+        #expect(resolved == "resolved")
+        container.reset()
+    }
+
+    #if canImport(Observation)
+    @available(macOS 14.0, iOS 17.0, *)
+    @Test func dependencyWrapperWorksWhenObservationIgnored() throws {
+        let container = DependencyContainer.shared
+        container.reset()
+        TestCounterService.reset()
+
+        let factory = SimpleDependencyFactory(key: container.observableCounterService) { _ in
+            TestCounterService()
+        }
+        try container.registerFactory(factory)
+        try container.buildAll()
+
+        let viewModel = ObservableDependencyViewModel()
+
+        #expect(viewModel.counterService.instanceId == 1)
+        container.reset()
+    }
+    #endif
+}
+
+extension DependencyContainer {
+    var resolvedString: DependencyKey<String> {
+        DependencyKey<String>(name: "resolved-string")
     }
 }
 

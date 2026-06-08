@@ -10,6 +10,27 @@ public protocol DependencyContainerProtocol {
     ) throws -> Product
 }
 
+public extension DependencyContainerProtocol {
+    @MainActor
+    func tryResolve<Product>(
+        _ keyPath: KeyPath<Self, DependencyKey<Product>>
+    ) throws -> Product {
+        try get(self[keyPath: keyPath])
+    }
+
+    @MainActor
+    func resolve<Product>(
+        _ keyPath: KeyPath<Self, DependencyKey<Product>>
+    ) -> Product {
+        do {
+            return try tryResolve(keyPath)
+        } catch {
+            assertionFailure(error.localizedDescription)
+            preconditionFailure(error.localizedDescription)
+        }
+    }
+}
+
 @preconcurrency
 public final class DependencyContainer: DependencyContainerProtocol, @unchecked Sendable {
     public static let shared: DependencyContainer = .init()
