@@ -2,6 +2,17 @@
 
 A lightweight, type-safe dependency injection container for Swift. Supports keep-alive (singleton), transient (fresh instance), and flow-scoped lifetimes with automatic dependency graph resolution and circular dependency detection.
 
+**Version:** 0.1.1
+**Last updated:** 2026-06-08
+
+Release metadata lives in `VERSION`, `LAST_UPDATED`, and
+`CoolDependencyManagerMetadata.swift`. Enable automatic patch-version and date updates for commits
+made on `main`:
+
+```sh
+./scripts/install-git-hooks.sh
+```
+
 ## Installation
 
 ### Swift Package Manager

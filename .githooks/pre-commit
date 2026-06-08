@@ -1,0 +1,75 @@
+#!/bin/sh
+
+set -eu
+
+branch=$(git symbolic-ref --quiet --short HEAD || true)
+
+if [ "$branch" != "main" ]; then
+    exit 0
+fi
+
+if [ ! -f VERSION ]; then
+    echo "VERSION is missing" >&2
+    exit 1
+fi
+
+version=$(tr -d '[:space:]' < VERSION)
+
+case "$version" in
+    [0-9]*.[0-9]*.[0-9]*) ;;
+    *)
+        echo "VERSION must use semantic versioning (for example, 1.2.3)" >&2
+        exit 1
+        ;;
+esac
+
+major=${version%%.*}
+remainder=${version#*.}
+minor=${remainder%%.*}
+patch=${remainder#*.}
+
+case "$major:$minor:$patch" in
+    *[!0-9:]* | *::* | :* | *:)
+        echo "VERSION must use semantic versioning (for example, 1.2.3)" >&2
+        exit 1
+        ;;
+esac
+
+next_version="$major.$minor.$((patch + 1))"
+updated_at=$(date -u +%Y-%m-%d)
+
+printf '%s\n' "$next_version" > VERSION
+printf '%s\n' "$updated_at" > LAST_UPDATED
+
+metadata_file="Sources/CoolDependencyManager/Metadata/CoolDependencyManagerMetadata.swift"
+metadata_tmp=$(mktemp)
+awk -v version="$next_version" -v updated_at="$updated_at" '
+    /public static let version =/ {
+        print "    public static let version = \"" version "\""
+        next
+    }
+    /public static let lastUpdated =/ {
+        print "    public static let lastUpdated = \"" updated_at "\""
+        next
+    }
+    { print }
+' "$metadata_file" > "$metadata_tmp"
+mv "$metadata_tmp" "$metadata_file"
+
+readme_tmp=$(mktemp)
+awk -v version="$next_version" -v updated_at="$updated_at" '
+    /^\*\*Version:\*\*/ {
+        print "**Version:** " version
+        next
+    }
+    /^\*\*Last updated:\*\*/ {
+        print "**Last updated:** " updated_at
+        next
+    }
+    { print }
+' README.md > "$readme_tmp"
+mv "$readme_tmp" README.md
+
+git add VERSION LAST_UPDATED README.md "$metadata_file"
+
+echo "Release metadata: $next_version ($updated_at)"
